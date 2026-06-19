@@ -124,28 +124,28 @@
       query.includes('max-width') ||
       query.includes('max-height')
     ) {
-      return Object.assign(Object.create(MediaQueryList.prototype), {
-        matches: true,
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => true,
-      });
+      var mql = Object.create(MediaQueryList.prototype);
+      Object.defineProperty(mql, 'matches', { value: true, configurable: false, enumerable: true });
+      Object.defineProperty(mql, 'media', { value: query, configurable: false, enumerable: true });
+      Object.defineProperty(mql, 'onchange', { value: null, configurable: false, enumerable: true, writable: true });
+      mql.addListener = function () {};
+      mql.removeListener = function () {};
+      mql.addEventListener = function () {};
+      mql.removeEventListener = function () {};
+      mql.dispatchEvent = function () { return true; };
+      return mql;
     }
     if (query.toLowerCase().includes('prefers-color-scheme')) {
-      return Object.assign(Object.create(MediaQueryList.prototype), {
-        matches: query.toLowerCase().includes('light'),
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => true,
-      });
+      var mql = Object.create(MediaQueryList.prototype);
+      Object.defineProperty(mql, 'matches', { value: query.toLowerCase().includes('light'), configurable: false, enumerable: true });
+      Object.defineProperty(mql, 'media', { value: query, configurable: false, enumerable: true });
+      Object.defineProperty(mql, 'onchange', { value: null, configurable: false, enumerable: true, writable: true });
+      mql.addListener = function () {};
+      mql.removeListener = function () {};
+      mql.addEventListener = function () {};
+      mql.removeEventListener = function () {};
+      mql.dispatchEvent = function () { return true; };
+      return mql;
     }
     return result;
   };

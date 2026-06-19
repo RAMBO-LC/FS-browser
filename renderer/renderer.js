@@ -1,4 +1,5 @@
 const urlBar = document.getElementById('url-bar');
+const urlScheme = document.getElementById('url-scheme');
 const btnBack = document.getElementById('btn-back');
 const btnForward = document.getElementById('btn-forward');
 const btnReload = document.getElementById('btn-reload');
@@ -6,11 +7,15 @@ const btnNewWindow = document.getElementById('btn-new-window');
 const btnNewTab = document.getElementById('btn-new-tab');
 const tabList = document.getElementById('tab-list');
 const panelMain = document.getElementById('panel-main');
+const sidebar = document.getElementById('sidebar');
+const sidebarCollapse = document.getElementById('sidebar-collapse');
 const btnChat = document.getElementById('btn-chat');
 const panelChat = document.getElementById('panel-chat');
 const chatView = document.getElementById('chat');
 const divider = document.getElementById('divider');
 const btnCloseChat = document.getElementById('btn-close-chat');
+
+var sidebarCollapsed = false;
 
 var tabs = [];
 var activeTabId = null;
@@ -56,6 +61,7 @@ function setupWebviewEvents(webview, tabId) {
     if (tab.title === 'New Tab' || !tab.title) tab.title = e.url;
     if (tabId === activeTabId) {
       urlBar.value = e.url;
+      updateUrlScheme(e.url);
       if (window.__lockBar) window.__lockBar.onNavigate(e.url);
     }
   });
@@ -66,6 +72,7 @@ function setupWebviewEvents(webview, tabId) {
     tab.url = e.url;
     if (tabId === activeTabId) {
       urlBar.value = e.url;
+      updateUrlScheme(e.url);
       if (window.__lockBar) window.__lockBar.onNavigate(e.url);
     }
   });
@@ -183,6 +190,7 @@ function switchTab(id) {
   newTab.tabEl.classList.add('active');
 
   urlBar.value = newTab.url;
+  updateUrlScheme(newTab.url);
   document.title = (newTab.title && newTab.title !== 'New Tab' ? newTab.title + ' \u2014 ' : '') + 'FS Browser';
 
   if (window.__lockBar) window.__lockBar.onNavigate(newTab.url);
@@ -271,6 +279,32 @@ btnNewTab.addEventListener('click', function () {
   createTab('about:blank');
 });
 
+// --- Sidebar collapse ---
+sidebarCollapse.addEventListener('click', function () {
+  sidebarCollapsed = !sidebarCollapsed;
+  sidebar.classList.toggle('collapsed', sidebarCollapsed);
+  sidebarCollapse.title = sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar';
+});
+
+// --- Space switcher ---
+var spaceDots = document.querySelectorAll('.space-dot');
+spaceDots.forEach(function (dot) {
+  dot.addEventListener('click', function () {
+    spaceDots.forEach(function (d) { d.classList.remove('active'); });
+    dot.classList.add('active');
+  });
+});
+
+function updateUrlScheme(url) {
+  if (!urlScheme) return;
+  try {
+    var u = new URL(url);
+    urlScheme.textContent = u.protocol + '//';
+  } catch (e) {
+    urlScheme.textContent = '';
+  }
+}
+
 // --- Chat panel ---
 function toggleChat() {
   chatOpen = !chatOpen;
@@ -343,6 +377,12 @@ document.addEventListener('keydown', function (e) {
     }
     var next = (idx + 1) % tabs.length;
     switchTab(tabs[next].id);
+  }
+  if (e.key === 'F11') {
+    e.preventDefault();
+    var wv = getActiveWebview();
+    if (!wv || typeof wv.getWebContentsId !== 'function') return;
+    window.electronAPI.openDevtools(wv.getWebContentsId());
   }
 });
 

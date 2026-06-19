@@ -8,63 +8,87 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="tab-bar">
+  <div id="sidebar">
+    <div id="sidebar-header">
+      <div id="sidebar-brand">
+        <span class="sidebar-icon">&#9670;</span>
+        <span id="sidebar-title">FS Browser</span>
+      </div>
+      <button id="sidebar-collapse" title="Collapse sidebar">&#x2039;</button>
+    </div>
+    <button id="btn-new-tab" title="New Tab">
+      <span class="icon-plus">+</span>
+      <span class="btn-label">New Tab</span>
+    </button>
     <div id="tab-list"></div>
-    <button id="btn-new-tab" title="New Tab">+</button>
+    <div id="space-switcher">
+      <div class="space-dot active" data-space="0" title="Default" style="background: linear-gradient(135deg, #6D5BFF, #FF7AC6)"></div>
+      <div class="space-dot" data-space="1" title="Work" style="background: linear-gradient(135deg, #FF8A3D, #FFD166)"></div>
+      <div class="space-dot" data-space="2" title="Personal" style="background: linear-gradient(135deg, #1B6E50, #7FD8A4)"></div>
+    </div>
   </div>
-  <div id="chrome">
-    <button id="btn-back" title="Back">◀</button>
-    <button id="btn-forward" title="Forward">▶</button>
-    <button id="btn-reload" title="Reload">⟳</button>
-    <button id="btn-new-window" title="New Window">⊕</button>
-    <button id="btn-chat" title="Toggle ChatGPT side panel">🤖</button>
-    <input type="text" id="url-bar" placeholder="Enter URL or search...">
-    <div id="lock-wrapper">
-      <span id="lock-icon" title="Site permissions">🔒</span>
-      <div id="lock-panel" style="display:none">
-        <div class="panel-header">
-          <strong id="panel-origin">example.com</strong>
-          <button id="perm-reset">Reset All</button>
-        </div>
-        <ul id="perm-list"></ul>
-        <div id="device-panel">
-          <div class="device-row">
-            <label>📷 Camera source</label>
-            <select id="cam-select"><option value="">Default</option></select>
+
+  <div id="content-area">
+    <div id="chrome">
+      <button id="btn-back" title="Back">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+      </button>
+      <button id="btn-forward" title="Forward">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+      </button>
+      <button id="btn-reload" title="Reload">&#x27F3;</button>
+      <div id="url-container">
+        <span id="url-scheme">https://</span>
+        <input type="text" id="url-bar" placeholder="Search or enter URL" spellcheck="false" autocomplete="off">
+        <div id="lock-wrapper">
+          <span id="lock-icon" title="Site permissions">&#x1F512;</span>
+          <div id="lock-panel" style="display:none">
+            <div class="panel-header">
+              <strong id="panel-origin">example.com</strong>
+              <button id="perm-reset">Reset All</button>
+            </div>
+            <ul id="perm-list"></ul>
+            <div id="device-panel">
+              <div class="device-row">
+                <label>&#x1F4F7; Camera source</label>
+                <select id="cam-select"><option value="">Default</option></select>
+              </div>
+              <div class="device-row">
+                <label>&#x1F399;&#xFE0F; Mic source</label>
+                <select id="mic-select"><option value="">Default</option></select>
+              </div>
+              <button id="apply-devices">Apply Sources</button>
+              <span id="device-status"></span>
+            </div>
           </div>
-          <div class="device-row">
-            <label>🎙️ Mic source</label>
-            <select id="mic-select"><option value="">Default</option></select>
-          </div>
-          <button id="apply-devices">Apply Sources</button>
-          <span id="device-status"></span>
         </div>
+      </div>
+      <button id="btn-new-window" title="New Window">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="3" x2="9" y2="9"/></svg>
+      </button>
+      <button id="btn-chat" title="Toggle AI panel">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 014 4c0 2-2 3-4 5-2-2-4-3-4-5a4 4 0 014-4z"/><path d="M8 12h8"/><path d="M10 16h4"/><path d="M4 17c0-2 2-3 4-5"/><path d="M20 17c0-2-2-3-4-5"/></svg>
+      </button>
+    </div>
+
+    <div id="container">
+      <div id="panel-main"></div>
+      <div id="divider" title="Drag to resize"></div>
+      <div id="panel-chat" class="hidden">
+        <div id="chat-header">
+          <span>AI</span>
+          <button id="btn-close-chat">&times;</button>
+        </div>
+        <webview id="chat" src="https://chat.openai.com" nodeintegration="false" webpreferences="contextIsolation=no, javascript=yes, enableMediaStream=yes" allowpopups enablemediastream></webview>
       </div>
     </div>
   </div>
-  <div id="container">
-    <div id="panel-main"></div>
-    <div id="divider" title="Drag to resize"></div>
-    <div id="panel-chat" class="hidden">
-      <div id="chat-header">
-        <span>ChatGPT</span>
-        <button id="btn-close-chat">✕</button>
-      </div>
-      <webview
-        id="chat"
-        src="https://chat.openai.com"
-        nodeintegration="false"
-        webpreferences="contextIsolation=no, javascript=yes, enableMediaStream=yes"
-        allowpopups
-        enablemediastream
-      ></webview>
-    </div>
-  </div>
+
   <div id="perm-prompt" class="perm-prompt-hidden">
     <div id="perm-prompt-backdrop"></div>
     <div id="perm-prompt-dialog">
       <div id="perm-prompt-header">
-        <span id="perm-prompt-icon">📷</span>
+        <span id="perm-prompt-icon">&#x1F4F7;</span>
         <span id="perm-prompt-title">Permission Request</span>
       </div>
       <div id="perm-prompt-body">
@@ -77,6 +101,7 @@
       </div>
     </div>
   </div>
+
   <script src="renderer.js"></script>
   <script src="lock-bar.js"></script>
 </body>

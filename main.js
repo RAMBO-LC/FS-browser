@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, session, nativeTheme, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, session, nativeTheme, Menu, webContents } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { setupPermissions, setupWebviewPermissions } = require('./permissions/handler');
@@ -172,4 +172,14 @@ ipcMain.on('nav:reload', (event) => {
 ipcMain.on('nav:navigate', (event, url) => {
   var win = BrowserWindow.fromWebContents(event.sender);
   if (win) win.webContents.send('webview:navigate', url);
+});
+
+ipcMain.on('devtools:toggle', (event, webContentsId) => {
+  var wc = webContents.fromId(webContentsId);
+  if (!wc) return;
+  if (wc.isDevToolsOpened()) {
+    wc.closeDevTools();
+  } else {
+    wc.openDevTools({ mode: 'right' });
+  }
 });

@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   resetPermissions: (origin) => ipcRenderer.send('permission:reset', origin),
   onPermissionRequest: (cb) => ipcRenderer.on('permission:request', (_, data) => cb(data)),
   onPermissionStateChanged: (cb) => ipcRenderer.on('permission:state-changed', (_, data) => cb(data)),
+  openDevtools: (webContentsId) => ipcRenderer.send('devtools:toggle', webContentsId),
 });
 
 window.addEventListener('blur', (e) => {
