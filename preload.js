@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
+  newWindow: () => ipcRenderer.send('window:new'),
   goBack: () => ipcRenderer.send('nav:go-back'),
   goForward: () => ipcRenderer.send('nav:go-forward'),
   reload: () => ipcRenderer.send('nav:reload'),
@@ -20,6 +21,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onWebviewNavigate: (callback) => {
     ipcRenderer.on('webview:navigate', (event, url) => callback(url));
   },
+
+  getAllPermissions: (origin) => ipcRenderer.invoke('permission:get-all', origin),
+  decidePermission: (origin, permission, grant) => ipcRenderer.send('permission:decide', { origin, permission, granted: grant }),
+  resetPermissions: (origin) => ipcRenderer.send('permission:reset', origin),
+  onPermissionRequest: (cb) => ipcRenderer.on('permission:request', (_, data) => cb(data)),
+  onPermissionStateChanged: (cb) => ipcRenderer.on('permission:state-changed', (_, data) => cb(data)),
 });
 
 window.addEventListener('blur', (e) => {

@@ -8,22 +8,76 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div id="tab-bar">
+    <div id="tab-list"></div>
+    <button id="btn-new-tab" title="New Tab">+</button>
+  </div>
   <div id="chrome">
     <button id="btn-back" title="Back">◀</button>
     <button id="btn-forward" title="Forward">▶</button>
     <button id="btn-reload" title="Reload">⟳</button>
-    <input type="text" id="url-bar" placeholder="Enter URL or search..." autofocus>
+    <button id="btn-new-window" title="New Window">⊕</button>
+    <button id="btn-chat" title="Toggle ChatGPT side panel">🤖</button>
+    <input type="text" id="url-bar" placeholder="Enter URL or search...">
+    <div id="lock-wrapper">
+      <span id="lock-icon" title="Site permissions">🔒</span>
+      <div id="lock-panel" style="display:none">
+        <div class="panel-header">
+          <strong id="panel-origin">example.com</strong>
+          <button id="perm-reset">Reset All</button>
+        </div>
+        <ul id="perm-list"></ul>
+        <div id="device-panel">
+          <div class="device-row">
+            <label>📷 Camera source</label>
+            <select id="cam-select"><option value="">Default</option></select>
+          </div>
+          <div class="device-row">
+            <label>🎙️ Mic source</label>
+            <select id="mic-select"><option value="">Default</option></select>
+          </div>
+          <button id="apply-devices">Apply Sources</button>
+          <span id="device-status"></span>
+        </div>
+      </div>
+    </div>
   </div>
   <div id="container">
-    <webview
-      id="browser"
-      src="about:blank"
-      nodeintegration="false"
-      webpreferences="contextIsolation=no, javascript=yes"
-      allowpopups
-      style="width:100%; height:100%; border:none; display:flex;"
-    ></webview>
+    <div id="panel-main"></div>
+    <div id="divider" title="Drag to resize"></div>
+    <div id="panel-chat" class="hidden">
+      <div id="chat-header">
+        <span>ChatGPT</span>
+        <button id="btn-close-chat">✕</button>
+      </div>
+      <webview
+        id="chat"
+        src="https://chat.openai.com"
+        nodeintegration="false"
+        webpreferences="contextIsolation=no, javascript=yes, enableMediaStream=yes"
+        allowpopups
+        enablemediastream
+      ></webview>
+    </div>
+  </div>
+  <div id="perm-prompt" class="perm-prompt-hidden">
+    <div id="perm-prompt-backdrop"></div>
+    <div id="perm-prompt-dialog">
+      <div id="perm-prompt-header">
+        <span id="perm-prompt-icon">📷</span>
+        <span id="perm-prompt-title">Permission Request</span>
+      </div>
+      <div id="perm-prompt-body">
+        <strong id="perm-prompt-origin"></strong>
+        <p id="perm-prompt-message"></p>
+      </div>
+      <div id="perm-prompt-actions">
+        <button id="perm-prompt-block">Block</button>
+        <button id="perm-prompt-allow">Allow</button>
+      </div>
+    </div>
   </div>
   <script src="renderer.js"></script>
+  <script src="lock-bar.js"></script>
 </body>
 </html>

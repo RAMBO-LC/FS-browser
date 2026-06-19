@@ -1,6 +1,8 @@
 (function () {
   'use strict';
 
+  console.log('[spoof] loaded');
+
   const REAL_W = window.screen.width;
   const REAL_H = window.screen.height;
 
@@ -133,6 +135,18 @@
         dispatchEvent: () => true,
       });
     }
+    if (query.toLowerCase().includes('prefers-color-scheme')) {
+      return Object.assign(Object.create(MediaQueryList.prototype), {
+        matches: query.toLowerCase().includes('light'),
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => true,
+      });
+    }
     return result;
   };
 
@@ -153,6 +167,7 @@
     childList: true,
     subtree: false,
   });
+
 
   const DIM_FIELDS = ['width', 'height', 'windowWidth', 'windowHeight', 'innerWidth', 'innerHeight', 'outerWidth', 'outerHeight', 'availWidth', 'availHeight', 'screenX', 'screenY', 'screenLeft', 'screenTop'];
 

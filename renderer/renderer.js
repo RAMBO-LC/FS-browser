@@ -1,8 +1,21 @@
-const webview = document.getElementById('browser');
 const urlBar = document.getElementById('url-bar');
 const btnBack = document.getElementById('btn-back');
 const btnForward = document.getElementById('btn-forward');
 const btnReload = document.getElementById('btn-reload');
+const btnNewWindow = document.getElementById('btn-new-window');
+const btnNewTab = document.getElementById('btn-new-tab');
+const tabList = document.getElementById('tab-list');
+const panelMain = document.getElementById('panel-main');
+const btnChat = document.getElementById('btn-chat');
+const panelChat = document.getElementById('panel-chat');
+const chatView = document.getElementById('chat');
+const divider = document.getElementById('divider');
+const btnCloseChat = document.getElementById('btn-close-chat');
+
+var tabs = [];
+var activeTabId = null;
+var nextTabId = 1;
+var chatOpen = false;
 
 function normalizeURL(input) {
   input = input.trim();
@@ -20,95 +33,318 @@ function normalizeURL(input) {
   return 'https://www.google.com/search?q=' + encodeURIComponent(input);
 }
 
-function navigate(url) {
-  const normalized = normalizeURL(url);
-  if (normalized) {
-    try {
-      webview.loadURL(normalized);
-    } catch {
-      webview.src = normalized;
+function getActiveWebview() {
+  var tab = tabs.find(function (t) { return t.id === activeTabId; });
+  return tab ? tab.webview : null;
+}
+
+function getActiveTab() {
+  return tabs.find(function (t) { return t.id === activeTabId; });
+}
+
+function setupWebviewEvents(webview, tabId) {
+  webview._ready = false;
+
+  webview.addEventListener('dom-ready', function () {
+    webview._ready = true;
+  });
+
+  webview.addEventListener('did-navigate', function (e) {
+    var tab = tabs.find(function (t) { return t.id === tabId; });
+    if (!tab) return;
+    tab.url = e.url;
+    if (tab.title === 'New Tab' || !tab.title) tab.title = e.url;
+    if (tabId === activeTabId) {
+      urlBar.value = e.url;
+      if (window.__lockBar) window.__lockBar.onNavigate(e.url);
     }
+  });
+
+  webview.addEventListener('did-navigate-in-page', function (e) {
+    var tab = tabs.find(function (t) { return t.id === tabId; });
+    if (!tab) return;
+    tab.url = e.url;
+    if (tabId === activeTabId) {
+      urlBar.value = e.url;
+      if (window.__lockBar) window.__lockBar.onNavigate(e.url);
+    }
+  });
+
+  webview.addEventListener('page-title-updated', function (e) {
+    var tab = tabs.find(function (t) { return t.id === tabId; });
+    if (!tab) return;
+    tab.title = e.title;
+    updateTabLabel(tabId);
+    if (tabId === activeTabId) {
+      document.title = e.title + ' \u2014 FS Browser';
+    }
+  });
+
+  webview.addEventListener('did-start-loading', function () {
+    if (tabId === activeTabId) {
+      btnReload.textContent = '\u2715';
+    }
+  });
+
+  webview.addEventListener('did-stop-loading', function () {
+    if (tabId === activeTabId) {
+      btnReload.textContent = '\u27F3';
+    }
+  });
+
+  webview.addEventListener('did-fail-load', function (e) {
+    console.error('Webview failed to load:', e.errorCode, e.errorDescription, e.validatedURL);
+  });
+
+  webview.addEventListener('console-message', function (e) {
+    console.log('[page]', e.message);
+  });
+
+  webview.addEventListener('new-window', function (e) {
+    e.preventDefault();
+    createTab(e.url);
+  });
+}
+
+function createTabElement(id, title) {
+  var div = document.createElement('div');
+  div.className = 'tab-item';
+  div.dataset.tabId = id;
+
+  var span = document.createElement('span');
+  span.className = 'tab-title';
+  span.textContent = title || 'New Tab';
+
+  var closeBtn = document.createElement('button');
+  closeBtn.className = 'tab-close';
+  closeBtn.textContent = '\u00D7';
+  closeBtn.title = 'Close tab';
+  closeBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    closeTab(id);
+  });
+
+  div.appendChild(span);
+  div.appendChild(closeBtn);
+
+  div.addEventListener('click', function () {
+    switchTab(id);
+  });
+
+  tabList.appendChild(div);
+  return div;
+}
+
+function createTab(url) {
+  var id = nextTabId++;
+
+  var webview = document.createElement('webview');
+  webview.setAttribute('nodeintegration', 'false');
+  webview.setAttribute('webpreferences', 'contextIsolation=no, javascript=yes, enableMediaStream=yes');
+  webview.setAttribute('allowpopups', '');
+  webview.setAttribute('enablemediastream', '');
+  webview.style.display = 'none';
+
+  panelMain.appendChild(webview);
+
+  setupWebviewEvents(webview, id);
+
+  var tabEl = createTabElement(id, 'New Tab');
+
+  var tab = { id: id, webview: webview, tabEl: tabEl, title: 'New Tab', url: 'about:blank' };
+  tabs.push(tab);
+
+  switchTab(id);
+
+  if (url && url !== 'about:blank') {
+    var normalized = normalizeURL(url);
+    webview.setAttribute('src', normalized || url);
+  } else {
+    webview.setAttribute('src', 'https://www.google.com');
+  }
+
+  return tab;
+}
+
+function switchTab(id) {
+  if (id === activeTabId) return;
+
+  var oldTab = getActiveTab();
+  if (oldTab) {
+    oldTab.webview.style.display = 'none';
+    oldTab.tabEl.classList.remove('active');
+  }
+
+  var newTab = tabs.find(function (t) { return t.id === id; });
+  if (!newTab) return;
+
+  activeTabId = id;
+  newTab.webview.style.display = 'flex';
+  newTab.tabEl.classList.add('active');
+
+  urlBar.value = newTab.url;
+  document.title = (newTab.title && newTab.title !== 'New Tab' ? newTab.title + ' \u2014 ' : '') + 'FS Browser';
+
+  if (window.__lockBar) window.__lockBar.onNavigate(newTab.url);
+
+  btnReload.textContent = '\u27F3';
+
+  newTab.tabEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+}
+
+function closeTab(id) {
+  var index = -1;
+  for (var i = 0; i < tabs.length; i++) {
+    if (tabs[i].id === id) { index = i; break; }
+  }
+  if (index === -1) return;
+
+  if (tabs.length <= 1) {
+    createTab('about:blank');
+  }
+
+  var tab = tabs[index];
+  var wasActive = tab.id === activeTabId;
+
+  tab.webview.remove();
+  tab.tabEl.remove();
+  tabs.splice(index, 1);
+
+  if (wasActive) {
+    var switchIndex = Math.min(index, tabs.length - 1);
+    switchTab(tabs[switchIndex].id);
   }
 }
 
-urlBar.addEventListener('keydown', (e) => {
+function updateTabLabel(id) {
+  var tab = tabs.find(function (t) { return t.id === id; });
+  if (!tab) return;
+  var span = tab.tabEl.querySelector('.tab-title');
+  if (span) span.textContent = tab.title;
+}
+
+function navigate(url) {
+  var normalized = normalizeURL(url);
+  if (!normalized) return;
+  var wv = getActiveWebview();
+  if (!wv) return;
+  if (wv._ready) {
+    wv.loadURL(normalized).catch(function () {});
+  } else {
+    wv.setAttribute('src', normalized);
+  }
+}
+
+// --- URL bar ---
+urlBar.addEventListener('keydown', function (e) {
   if (e.key === 'Enter') {
     navigate(urlBar.value);
     urlBar.blur();
   }
 });
 
-btnBack.addEventListener('click', () => {
-  if (webview.canGoBack()) webview.goBack();
+// --- Navigation buttons ---
+btnBack.addEventListener('click', function () {
+  var wv = getActiveWebview();
+  if (wv && wv._ready && wv.canGoBack()) wv.goBack();
 });
 
-btnForward.addEventListener('click', () => {
-  if (webview.canGoForward()) webview.goForward();
+btnForward.addEventListener('click', function () {
+  var wv = getActiveWebview();
+  if (wv && wv._ready && wv.canGoForward()) wv.goForward();
 });
 
-btnReload.addEventListener('click', () => {
-  webview.reload();
+btnReload.addEventListener('click', function () {
+  var wv = getActiveWebview();
+  if (!wv || !wv._ready) return;
+  if (wv.isLoading()) { wv.stop(); btnReload.textContent = '\u27F3'; }
+  else wv.reload();
 });
 
-webview.addEventListener('did-navigate', (e) => {
-  urlBar.value = e.url;
+// --- New window (OS window) ---
+btnNewWindow.addEventListener('click', function () {
+  window.electronAPI.newWindow();
 });
 
-webview.addEventListener('did-navigate-in-page', (e) => {
-  urlBar.value = e.url;
+// --- New tab ---
+btnNewTab.addEventListener('click', function () {
+  createTab('about:blank');
 });
 
-webview.addEventListener('page-title-updated', (e) => {
-  document.title = e.title + ' — FS Browser';
+// --- Chat panel ---
+function toggleChat() {
+  chatOpen = !chatOpen;
+  panelChat.classList.toggle('hidden', !chatOpen);
+  divider.classList.toggle('hidden', !chatOpen);
+  btnChat.classList.toggle('active', chatOpen);
+  if (chatOpen && (!chatView.src || chatView.src === 'about:blank')) {
+    chatView.src = 'https://chat.openai.com';
+  }
+}
+
+btnChat.addEventListener('click', toggleChat);
+btnCloseChat.addEventListener('click', toggleChat);
+
+// --- Divider drag ---
+var dragging = false;
+divider.addEventListener('mousedown', function (e) {
+  dragging = true;
+  e.preventDefault();
 });
 
-webview.addEventListener('did-start-loading', () => {
-  btnReload.textContent = '✕';
+document.addEventListener('mousemove', function (e) {
+  if (!dragging) return;
+  var rect = document.getElementById('container').getBoundingClientRect();
+  var chatW = rect.right - e.clientX;
+  chatW = Math.max(250, Math.min(800, chatW));
+  panelChat.style.width = chatW + 'px';
 });
 
-webview.addEventListener('did-stop-loading', () => {
-  btnReload.textContent = '⟳';
+document.addEventListener('mouseup', function () {
+  dragging = false;
 });
 
-webview.addEventListener('did-fail-load', (e) => {
-  console.error('Webview failed to load:', e.errorCode, e.errorDescription, e.validatedURL);
+// --- IPC from main process ---
+window.electronAPI.onWebviewGoBack(function () {
+  var wv = getActiveWebview();
+  if (wv && wv._ready && wv.canGoBack()) wv.goBack();
 });
 
-webview.addEventListener('console-message', (e) => {
-  console.log('[page]', e.message);
+window.electronAPI.onWebviewGoForward(function () {
+  var wv = getActiveWebview();
+  if (wv && wv._ready && wv.canGoForward()) wv.goForward();
 });
 
-webview.addEventListener('new-window', (e) => {
-  navigate(e.url);
+window.electronAPI.onWebviewReload(function () {
+  var wv = getActiveWebview();
+  if (wv && wv._ready) wv.reload();
 });
 
-window.electronAPI.onWebviewGoBack(() => {
-  if (webview.canGoBack()) webview.goBack();
-});
-
-window.electronAPI.onWebviewGoForward(() => {
-  if (webview.canGoForward()) webview.goForward();
-});
-
-window.electronAPI.onWebviewReload(() => {
-  webview.reload();
-});
-
-window.electronAPI.onWebviewNavigate((url) => {
+window.electronAPI.onWebviewNavigate(function (url) {
   navigate(url);
 });
 
-webview.addEventListener('permission-request', (e) => {
-  var allowed = ['media', 'geolocation', 'notifications', 'pointerLock', 'fullscreen'];
-  if (allowed.includes(e.permission)) {
-    e.request.allow();
-  } else {
-    e.request.deny();
+// --- Keyboard shortcuts ---
+document.addEventListener('keydown', function (e) {
+  if ((e.ctrlKey || e.metaKey) && e.key === 't') {
+    e.preventDefault();
+    createTab('about:blank');
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'w') {
+    e.preventDefault();
+    if (tabs.length > 0) closeTab(activeTabId);
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Tab') {
+    e.preventDefault();
+    if (tabs.length < 2) return;
+    var idx = -1;
+    for (var i = 0; i < tabs.length; i++) {
+      if (tabs[i].id === activeTabId) { idx = i; break; }
+    }
+    var next = (idx + 1) % tabs.length;
+    switchTab(tabs[next].id);
   }
 });
 
-webview.addEventListener('dom-ready', () => {
-  if (!webview.src || webview.src === 'about:blank') {
-    webview.src = 'https://www.google.com';
-  }
-});
+// --- Initialize with one tab ---
+createTab('https://www.google.com');
